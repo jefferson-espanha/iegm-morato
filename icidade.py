@@ -12,7 +12,7 @@ from nicegui import app, ui
 import psycopg2
 from psycopg2.extras import Json, RealDictCursor
 
-# Importações do ReportLab
+
 from reportlab.graphics.charts.barcharts import VerticalBarChart
 from reportlab.graphics.shapes import Drawing, String
 from reportlab.lib import colors
@@ -20,9 +20,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-# =============================================================================
-# BANCO DE DADOS (NEON)
-# =============================================================================
+
 DATABASE_URL = os.getenv(
     "NEON_DATABASE_URL",
     "postgresql://neondb_owner:npg_beMKhVR2N4wo@ep-divine-sky-awx1636y-pooler.c-12.us-east-1.aws.neon.tech/neondb?sslmode=require",
@@ -59,7 +57,7 @@ init_db()
 
 
 def normalizar_qid(qid):
-    """Padroniza identificadores antigos dos quesitos C para o formato atual."""
+    
     qid = str(qid or "").strip()
     aliases = {
         "C1": "C.1",
@@ -110,11 +108,7 @@ def load_respostas(ano):
 def save_resposta(
     ano, qid, valor, pontos, link="", comentarios=None, status="Pendente"
 ):
-    """Salva uma resposta compatível com a tabela existente, cuja chave é id serial.
-
-    A tabela atual não tem UNIQUE(ano, qid), então não usamos ON CONFLICT(ano, qid).
-    Primeiro atualizamos o registro e, se ele não existir, inserimos um novo.
-    """
+   
     qid_canonico = normalizar_qid(qid)
 
     if comentarios is None:
@@ -158,7 +152,7 @@ def save_resposta(
                 )
                 cur.execute(update_sql, dados_sql)
 
-                # Compatibilidade com registros antigos salvos como C1 ou C1.1.
+                
                 if cur.rowcount == 0 and qid_canonico in {"C.1", "C.1.1"}:
                     qid_antigo = {"C.1": "C1", "C.1.1": "C1.1"}[qid_canonico]
                     dados_sql_antigo = dados_sql[:-1] + (qid_antigo,)
@@ -210,9 +204,7 @@ def _obter_lista_comentarios(dados_q):
     return coms if isinstance(coms, list) else []
 
 
-# =============================================================================
-# FUNÇÃO AUXILIAR DE RENDERIZAÇÃO DE QUESITOS (ATUALIZADA)
-# =============================================================================
+
 def render_quesito(
     ano,
     res_data,
@@ -230,7 +222,7 @@ def render_quesito(
     valor_atual = dados_q.get("valor", "")
     link_atual = dados_q.get("link", "")
 
-    # Para checkboxes, a resposta armazenada é uma lista ou string separada por vírgulas
+    
     if tipo_input == "checkbox":
         itens_selecionados = [v.strip() for v in valor_atual.split(",") if v.strip()] if valor_atual else []
         state = {"opcao": itens_selecionados, "link": link_atual}
@@ -248,7 +240,7 @@ def render_quesito(
             "ℹ Preencha os campos abaixo e clique no botão de salvar."
         ).classes("text-xs text-gray-400 mb-6")
 
-        # 1. RENDERIZAÇÃO DO CAMPO DE ENTRADA
+        
         if tipo_input == "checkbox":
             if not opcoes:
                 opcoes = {}
@@ -269,7 +261,7 @@ def render_quesito(
                         ).props("color=blue")
                         checkboxes[item] = chk
 
-                # Exibe e atualiza a soma dos pontos marcados no checkbox.
+                
                 def calcular_pontos_checkbox():
                     total_checkbox = 0.0
                     for item, chk in checkboxes.items():
@@ -346,7 +338,7 @@ def render_quesito(
 
             radio_opcao.on("update:model-value", ao_mudar_opcao)
 
-        # 2. BOTÃO DE SALVAR
+       
         def salvar_acao():
             if tipo_input == "checkbox":
                 sel = [item for item, chk in checkboxes.items() if chk.value]
@@ -396,9 +388,7 @@ def render_quesito(
             qid=qid, res_data=res_data, on_save_callback=on_save_callback
         )
 
-# =============================================================================
-# PAINEL DE CONTROLE LATERAL
-# =============================================================================
+
 def render_painel_controle(ano_atual, on_mudar_ano, on_refresh):
     anos = [2024, 2025, 2026, 2027, 2028, 2029, 2030]
     res_data = load_respostas(ano_atual)
@@ -443,7 +433,7 @@ def render_painel_controle(ano_atual, on_mudar_ano, on_refresh):
         ui.separator().classes("my-2")
         ui.label("⚙️ Gerenciamento").classes("font-bold text-sm mb-2")
 
-        # Função de atualização equivalente ao F5
+        
         def atualizar_dados():
             ui.run_javascript("window.location.reload();")
 
@@ -451,7 +441,7 @@ def render_painel_controle(ano_atual, on_mudar_ano, on_refresh):
             "w-full bg-blue-700 text-white font-bold mb-2"
         )
 
-        # Modal de confirmação com senha para zerar
+        
         with ui.dialog() as dialog_zerar, ui.card().classes("w-96 p-4"):
             ui.label("🔒 Confirmação de Segurança").classes(
                 "text-lg font-bold text-red-600"
@@ -496,9 +486,7 @@ def render_painel_controle(ano_atual, on_mudar_ano, on_refresh):
             </div>
         """).classes("w-full")
         
-# =============================================================================
-# BLOCO DE COMENTÁRIOS INTERNOS
-# =============================================================================
+
 FUSO_BRASILIA = ZoneInfo("America/Sao_Paulo")
 
 
@@ -632,9 +620,7 @@ def bloco_comentarios(qid, res_data, on_save_callback=None):
         )
 
 
-# =============================================================================
-# MÓDULO PRINCIPAL DE REQUISITOS (LAYOUT CORRIGIDO)
-# =============================================================================
+
 def container_formulario_icidade(ano=None):
     if "ano_referencia_global" not in app.storage.user:
         app.storage.user["ano_referencia_global"] = ano if ano else 2026
@@ -649,12 +635,12 @@ def container_formulario_icidade(ano=None):
             ui.notify(f"Ano alterado para {novo_ano}", type="info")
             render_conteudo.refresh()
 
-        # Grid principal de 12 colunas
+        
         with ui.element("div").classes(
             "w-full grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
         ):
 
-            # Coluna 1: Painel Lateral (3 colunas)
+            
             with ui.element("div").classes("md:col-span-4 lg:col-span-3"):
                 render_painel_controle(
                     ano_atual=ano_sel,
@@ -662,7 +648,7 @@ def container_formulario_icidade(ano=None):
                     on_refresh=render_conteudo.refresh,
                 )
 
-            # Coluna 2: Formulário (9 colunas) — TUDO DEVE FICAR DENTRO DESTE BLOCO
+            
             with ui.element("div").classes(
                 "md:col-span-8 lg:col-span-9 bg-white p-6 border rounded-lg shadow-sm flex flex-col gap-6"
             ):
@@ -685,9 +671,7 @@ def container_formulario_icidade(ano=None):
                         ui.button(str(numero), on_click=lambda n=numero: mudar_etapa(n)).props("flat dense no-caps").classes(f"{estilo} min-w-0 px-1 text-base")
 
                 if etapa_atual == 1:
-                    # ==========================================
-                    # QUESITO 1.0 (Seleção com Pontuação)
-                    # ==========================================
+                   
                     opcoes_10 = {
                         "Selecione...": 0.0,
                         "Sim (40.0 pts)": 40.0,
@@ -704,9 +688,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 1.1 (Campo de Texto / Normativo)
-                    # ==========================================
+                    
                     render_quesito(
                         ano=ano_sel,
                         res_data=res_data,
@@ -718,9 +700,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 1.2 (Link / Página Eletrônica)
-                    # ==========================================
+                    
                     render_quesito(
                         ano=ano_sel,
                         res_data=res_data,
@@ -732,9 +712,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 1.3 (Seleção com Pontuação)
-                    # ==========================================
+                    
                     opcoes_13 = {
                         "Selecione...": 0.0,
                         "Gabinete do Prefeito (5.0 pts)": 5.0,
@@ -753,9 +731,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 1.4 (Seleção com Pontuação)
-                    # ==========================================
+                    
                     opcoes_14 = {
                         "Selecione...": 0.0,
                         "Sim, inclusive com a participação de entidades privadas e da comunidade (50.0 pts)": 50.0,
@@ -775,9 +751,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 1.5 (Campo de Texto / Motivo)
-                    # ==========================================
+                    
                     render_quesito(
                         ano=ano_sel,
                         res_data=res_data,
@@ -789,9 +763,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 2.0 (Capacitação de Agentes)
-                    # ==========================================
+                   
                     opcoes_20 = {
                         "Selecione...": 0.0,
                         "Sim (20.0 pts)": 20.0,
@@ -808,9 +780,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 2.1 (Data da Última Capacitação)
-                    # ==========================================
+                   
                     opcoes_21 = {
                         "Selecione...": 0.0,
                         "Após 31/12/2023 [Até 2026] (30.0 pts)": 30.0,
@@ -827,9 +797,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 2.2 (Público-Alvo dos Treinamentos - Checkbox)
-                    # ==========================================
+                    
                     opcoes_22 = {
                         "Para escolas": 5.0,
                         "Para outras secretarias / entidades municipais": 3.0,
@@ -848,9 +816,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 3.0 (Estímulo à Participação)
-                    # ==========================================
+                   
                     opcoes_30 = {
                         "Selecione...": 0.0,
                         "Sim (10.0 pts)": 10.0,
@@ -867,9 +833,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 3.1 (Ações Realizadas - Checkbox)
-                    # ==========================================
+                   
                     opcoes_31 = {
                         "Workshop / Palestra": 0.0,
                         "Reunião": 0.0,
@@ -891,9 +855,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 3.1.1 (Data do Último Treinamento)
-                    # ==========================================
+                    
                     opcoes_311 = {
                         "Selecione...": 0.0,
                         "Após 31/12/2023 [Até 2026] (10.0 pts)": 10.0,
@@ -910,9 +872,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 4.0 (Carta Geotécnica)
-                    # ==========================================
+                   
                     opcoes_40 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -929,9 +889,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 4.1 (Ameaças Potenciais - Checkbox)
-                    # ==========================================
+                    
                     opcoes_41 = {
                         "Riscos Geológicos": 0.0,
                         "Riscos Hidrológicos": 0.0,
@@ -952,9 +910,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 4.2 (Carta no Plano Diretor)
-                    # ==========================================
+                    
                     opcoes_42 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -972,9 +928,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 5.0 (Mapeamento Próprio de Ameaças)
-                    # ==========================================
+                   
                     opcoes_50 = {
                         "Selecione...": 0.0,
                         "Sim (200.0 pts)": 200.0,
@@ -991,9 +945,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 5.1 (Principais Ameaças - Checkbox)
-                    # ==========================================
+                   
                     opcoes_51 = {
                         "Epidemias": 0.0,
                         "Estiagem": 0.0,
@@ -1017,9 +969,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 5.1.1 (Fiscalização das Áreas de Risco)
-                    # ==========================================
+                    
                     opcoes_511 = {
                         "Selecione...": 0.0,
                         "Sim, integralmente (0.0 pts)": 0.0,
@@ -1037,9 +987,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 5.1.2 (Possibilidade de Ocupação/Invasão)
-                    # ==========================================
+                    
                     opcoes_512 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1056,9 +1004,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 5.1.2.1 (Mecanismos de Vedação - Checkbox)
-                    # ==========================================
+                   
                     opcoes_5121 = {
                         "Aplicação de sanções monetárias (multas)": 0.0,
                         "Monitoramento (fiscalização)": 0.0,
@@ -1079,9 +1025,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 5.2 (Informação à População)
-                    # ==========================================
+                    
                     opcoes_52 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1099,9 +1043,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 6.0 (Vistoria em Edificações)
-                    # ==========================================
+                    
                     opcoes_60 = {
                         "Selecione...": 0.0,
                         "Sim, de acordo com um cronograma preestabelecido (0.0 pts)": 0.0,
@@ -1120,9 +1062,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-        # ==========================================
-                    # QUESITO 7.0 (Plano de Contingência - PLANCON)
-                    # ==========================================
+       
                     opcoes_70 = {
                         "Selecione...": 0.0,
                         "Sim (50.0 pts)": 50.0,
@@ -1139,9 +1079,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.1 (PLANCON por Ameaça Especificada)
-                    # ==========================================
+                   
                     opcoes_71 = {
                         "Selecione...": 0.0,
                         "Sim, cada ameaça mapeada possui um PLANCON diferente (5.0 pts)": 5.0,
@@ -1159,9 +1097,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.2 (Exercícios Simulados)
-                    # ==========================================
+                   
                     opcoes_72 = {
                         "Selecione...": 0.0,
                         "Sim (80.0 pts)": 80.0,
@@ -1178,9 +1114,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.3 (Sistema de Alerta)
-                    # ==========================================
+                    
                     opcoes_73 = {
                         "Selecione...": 0.0,
                         "Sim (50.0 pts)": 50.0,
@@ -1197,9 +1131,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.3.1 (Tipos de Sistema de Alerta - Checkbox)
-                    # ==========================================
+                   
                     opcoes_731 = {
                         "Alerta via SMS": 0.0,
                         "Anúncio por rádio/Televisão": 0.0,
@@ -1221,9 +1153,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.4 (Sistema de Alarme)
-                    # ==========================================
+                   
                     opcoes_74 = {
                         "Selecione...": 0.0,
                         "Sim (50.0 pts)": 50.0,
@@ -1240,9 +1170,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.4.1 (Tipos de Sistema de Alarme - Checkbox)
-                    # ==========================================
+                    
                     opcoes_741 = {
                         "Sinal sonoro (sirene)": 0.0,
                         "Sinal luminoso": 0.0,
@@ -1265,9 +1193,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.5 (Cadastro de Abrigos na CEPDEC)
-                    # ==========================================
+                    
                     opcoes_75 = {
                         "Selecione...": 0.0,
                         "Sim, atualizado (10.0 pts)": 10.0,
@@ -1285,9 +1211,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.6 (Fornecedores de Ajuda Humanitária)
-                    # ==========================================
+                   
                     opcoes_76 = {
                         "Selecione...": 0.0,
                         "Sim, atualizado (10.0 pts)": 10.0,
@@ -1305,9 +1229,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 7.7 (Data da Última Atualização do PLANCON)
-                    # ==========================================
+                    
                     render_quesito(
                         ano=ano_sel,
                         res_data=res_data,
@@ -1320,9 +1242,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 8.0 (Canal de Atendimento de Emergência)
-                    # ==========================================
+                   
                     opcoes_80 = {
                         "Selecione...": 0.0,
                         "Sim (50.0 pts)": 50.0,
@@ -1339,9 +1259,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 8.1 (Canais Utilizados - Checkbox)
-                    # ==========================================
+                    
                     opcoes_81 = {
                         "Telefone de emergências": 0.0,
                         "Aplicativo de mensagens": 0.0,
@@ -1363,9 +1281,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 8.1.1 (Utilização do Número 199)
-                    # ==========================================
+                    
                     opcoes_811 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1382,9 +1298,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-        # ==========================================
-                    # QUESITO 8.1.1.1 (Atendimento 24h do Telefone 199)
-                    # ==========================================
+        
                     opcoes_8111 = {
                         "Selecione...": 0.0,
                         "Sim (20.0 pts)": 20.0,
@@ -1401,9 +1315,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 8.2 (Registro Eletrônico de Ocorrências)
-                    # ==========================================
+                    
                     opcoes_82 = {
                         "Selecione...": 0.0,
                         "Sim (50.0 pts)": 50.0,
@@ -1422,9 +1334,7 @@ def container_formulario_icidade(ano=None):
 
 
                 if etapa_atual == 2:
-                    # ==========================================
-                    # QUESITO 9.0 (Estudo de Estrutura de Escolas/Saúde)
-                    # ==========================================
+                    
                     opcoes_90 = {
                         "Selecione...": 0.0,
                         "Sim, em todas as escolas e centros de saúde (100.0 pts)": 100.0,
@@ -1443,9 +1353,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 10.0 (Plano de Mobilidade Urbana)
-                    # ==========================================
+                    
                     opcoes_100 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1463,9 +1371,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 11.0 (Transporte Público Coletivo)
-                    # ==========================================
+                    
                     opcoes_110 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1482,9 +1388,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-        # ==========================================
-                    # QUESITO 11.1 (Metas de Qualidade do Transporte)
-                    # ==========================================
+      
                     opcoes_111 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1501,9 +1405,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 11.1.1 (Cumprimento das Metas)
-                    # ==========================================
+                   
                     opcoes_1111 = {
                         "Selecione...": 0.0,
                         "Todas as metas foram atingidas (0.0 pts)": 0.0,
@@ -1522,9 +1424,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 11.1.1.1 (Aplicação de Penalidades)
-                    # ==========================================
+                   
                     opcoes_11111 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1541,9 +1441,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 11.2 (Pesquisa de Satisfação)
-                    # ==========================================
+                    
                     opcoes_112 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1560,9 +1458,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 11.2.1 (Ações Decorrentes da Pesquisa)
-                    # ==========================================
+                    
                     opcoes_1121 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1579,9 +1475,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 11.3 (Resultado Tarifário 2026)
-                    # ==========================================
+                    
                     opcoes_113 = {
                         "Selecione...": 0.0,
                         "Déficit ou subsídio tarifário (0.0 pts)": 0.0,
@@ -1599,9 +1493,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 11.3.1 (Link Benefícios Tarifários)
-                    # ==========================================
+                    
                     render_quesito(
                         ano=ano_sel,
                         res_data=res_data,
@@ -1613,9 +1505,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 12.0 (Transporte Remunerado Privado / Aplicativos)
-                    # ==========================================
+                    
                     opcoes_120 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1632,9 +1522,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-        # ==========================================
-                    # QUESITO 12.1 (Regulamentação do Transporte por Aplicativo)
-                    # ==========================================
+        
                     opcoes_121 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1651,9 +1539,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 12.1.1 (Normativo de Regulamentação)
-                    # ==========================================
+                   
                     render_quesito(
                         ano=ano_sel,
                         res_data=res_data,
@@ -1665,9 +1551,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 12.1.2 (Link do Normativo)
-                    # ==========================================
+                   
                     render_quesito(
                         ano=ano_sel,
                         res_data=res_data,
@@ -1679,9 +1563,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 12.1.3 (Fiscalização Regular)
-                    # ==========================================
+                    
                     opcoes_1213 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1698,9 +1580,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 12.1.3.1 (Periodicidade da Fiscalização)
-                    # ==========================================
+                   
                     opcoes_12131 = {
                         "Selecione...": 0.0,
                         "Diariamente (0.0 pts)": 0.0,
@@ -1719,9 +1599,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 13.0 (Transporte Não Motorizado - 2025)
-                    # ==========================================
+                    
                     opcoes_130 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1738,9 +1616,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-        # ==========================================
-                    # QUESITO 13.1 (Ações para Transporte Não Motorizado - Checkbox)
-                    # ==========================================
+        
                     opcoes_131 = {
                         "Instalação/manutenção de ciclovias ou ciclofaixas": 0.0,
                         "Instalação/manutenção de pontos de locação de bicicletas": 0.0,
@@ -1759,9 +1635,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 13.1.1 (Cronograma de Manutenção)
-                    # ==========================================
+                    
                     opcoes_1311 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1778,9 +1652,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 13.1.1.1 (Prazo das Manutenções Preventivas)
-                    # ==========================================
+                    
                     opcoes_13111 = {
                         "Selecione...": 0.0,
                         "Sim, para todos os trechos (0.0 pts)": 0.0,
@@ -1800,9 +1672,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 14.0 (Acessibilidade de Calçamentos Públicos)
-                    # ==========================================
+                    
                     opcoes_140 = {
                         "Selecione...": 0.0,
                         "Sim, integralmente - Todos os calçamentos públicos (0.0 pts)": 0.0,
@@ -1820,9 +1690,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-        # ==========================================
-                    # QUESITO 14.1 (Recursos de Acessibilidade - Checkbox)
-                    # ==========================================
+        
                     opcoes_141 = {
                         "Calçadas com dimensões mínimas para a circulação": 0.0,
                         "Sinalização tátil em pisos": 0.0,
@@ -1841,9 +1709,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 15.0 (Sinalização de Vias Públicas)
-                    # ==========================================
+                    
                     opcoes_150 = {
                         "Selecione...": 0.0,
                         "Sim, integralmente - Todas as vias públicas municipais (50.0 pts)": 50.0,
@@ -1861,9 +1727,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 16.0 (Manutenção de Vias Públicas)
-                    # ==========================================
+                   
                     opcoes_160 = {
                         "Selecione...": 0.0,
                         "Sim, integralmente - Todas as vias públicas municipais (50.0 pts)": 50.0,
@@ -1881,9 +1745,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # QUESITO 17.1 (Impressões e Sugestões Finais)
-                    # ==========================================
+                   
                     render_quesito(
                         ano=ano_sel,
                         res_data=res_data,
@@ -1895,9 +1757,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-        # ==========================================
-                    # DADOS EXTERNOS DO i-CIDADE: QUESITO C1
-                    # ==========================================
+        
                     opcoes_c1 = {
                         "Selecione...": 0.0,
                         "Sim (0.0 pts)": 0.0,
@@ -1914,9 +1774,7 @@ def container_formulario_icidade(ano=None):
                         on_save_callback=render_conteudo.refresh,
                     )
 
-                    # ==========================================
-                    # DADOS EXTERNOS DO i-CIDADE: QUESITO C1.1
-                    # ==========================================
+                    
                     opcoes_c11 = {
                         "Selecione...": 0.0,
                         "Etapa A (10.0 pts)": 10.0,
@@ -1936,10 +1794,10 @@ def container_formulario_icidade(ano=None):
                     )
 
 
-                # String de conexão com o PostgreSQL
+                
                 DATABASE_URL = "postgresql://neondb_owner:npg_beMKhVR2N4wo@ep-divine-sky-awx1636y-pooler.c-12.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 
-                # Dicionário global de Pontuações Máximas (Tetos) dos Quesitos
+               
                 PONTUACOES_MAX = {
                     "1.0": 40.0, "1.3": 5.0, "1.4": 50.0,
                     "2.0": 20.0, "2.1": 30.0, "2.2": 10.0, "3.0": 10.0, "3.1.1": 10.0,
@@ -1966,7 +1824,7 @@ def container_formulario_icidade(ano=None):
                     """
                     try:
                         with get_db_connection() as conn:
-                            # Usando RealDictCursor se disponível, ou cursor padrão de tupla
+                            
                             try:
                                 import psycopg2.extras
                                 cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -1977,7 +1835,7 @@ def container_formulario_icidade(ano=None):
                             rows = cur.fetchall()
 
                             for row in rows:
-                                # Tratamento universal para Tupla (índice) ou Dict (chave)
+                              
                                 if isinstance(row, dict):
                                     qid = normalizar_qid(row["qid"])
                                     ano = int(row["ano"])
@@ -2008,9 +1866,7 @@ def container_formulario_icidade(ano=None):
 
                     return all_data
                     
-                # =============================================================================
-                # 3. GERADOR DO RELATÓRIO PDF
-                # =============================================================================
+                
 
                 def gerar_relatorio_pdf(dados, ano, total, faixa, todos_dados=None):
                     buffer = BytesIO()
@@ -2025,7 +1881,7 @@ def container_formulario_icidade(ano=None):
                     elements = []
                     styles = getSampleStyleSheet()
 
-                    # Estilo auxiliar para links e quebra de texto em tabelas
+                    
                     style_cell_link = ParagraphStyle(
                         'CellLink',
                         parent=styles['Normal'],
@@ -2034,7 +1890,7 @@ def container_formulario_icidade(ano=None):
                         wordWrap='CJK'
                     )
                    
-                    # Estilo que estava a faltar:
+                   
                     style_analise = ParagraphStyle(
                         'StyleAnalise',
                         parent=styles['Normal'],
@@ -2044,9 +1900,7 @@ def container_formulario_icidade(ano=None):
                         textColor=colors.HexColor("#2c3e50")
                     )
 
-                    # -------------------------------------------------------------------------
-                    # FOLHA 1: CAPA
-                    # -------------------------------------------------------------------------
+                   
                     elements.append(Spacer(1, 100))
                     
                     logo_path = "iegm.png"
@@ -2078,9 +1932,7 @@ def container_formulario_icidade(ano=None):
                     elements.append(Paragraph(str(ano), style_ano_capa))
                     elements.append(PageBreak())
 
-                    # -------------------------------------------------------------------------
-                    # FOLHA 2: SUMÁRIO
-                    # -------------------------------------------------------------------------
+                    
                     elements.append(Paragraph("<b>SUMÁRIO</b>", styles["h1"]))
                     elements.append(Spacer(1, 30))
 
@@ -2108,9 +1960,7 @@ def container_formulario_icidade(ano=None):
                     elements.append(tabela_sumario)
                     elements.append(PageBreak())
 
-                    # -------------------------------------------------------------------------
-                    # 1. RESUMO EXECUTIVO (COMPARATIVO COM O ANO ANTERIOR)
-                    # -------------------------------------------------------------------------
+                    
                     elements.append(Paragraph("<b>1. RESUMO EXECUTIVO (ANÁLISE COMPARATIVA)</b>", styles["h2"]))
                     elements.append(Spacer(1, 8))
 
@@ -2134,7 +1984,7 @@ def container_formulario_icidade(ano=None):
                         elif 750.0 <= pts <= 899.9:  return "B+"
                         else:                        return "A"
 
-                    # Puxa os dados que vieram por parâmetro ou tenta buscar no banco
+                    
                     all_data_raw = todos_dados if todos_dados is not None else (get_all_years_data() or {})
                     
                     logging.info(f"=== [DEBUG PDF] Anos disponíveis no PDF: {list(all_data_raw.keys())} ===")
@@ -2154,7 +2004,7 @@ def container_formulario_icidade(ano=None):
                             if str(qid_ant).startswith("COM_"):
                                 continue
 
-                            # Extração resiliente de pontos
+                           
                             pts_val = None
                             if isinstance(info_ant, dict):
                                 pts_val = info_ant.get("pontos") if info_ant.get("pontos") is not None else info_ant.get("pontuacao") if info_ant.get("pontuacao") is not None else info_ant.get("nota") if info_ant.get("nota") is not None else info_ant.get("valor")
@@ -2217,9 +2067,7 @@ def container_formulario_icidade(ano=None):
                     elements.append(tabela_comp)
                     elements.append(Spacer(1, 12))
                     
-                    # -------------------------------------------------------------------------
-                    # 2. ANÁLISE DE DESEMPENHO POR QUESITO
-                    # -------------------------------------------------------------------------
+                   
                     elements.append(Paragraph("<b>2. ANÁLISE DE DESEMPENHO POR QUESITO</b>", styles["h2"]))
                     elements.append(Spacer(1, 6))
 
@@ -2289,9 +2137,7 @@ def container_formulario_icidade(ano=None):
                         ]))
                         elements.append(tabela_fracos)
                         elements.append(Spacer(1, 15))
-                    # -------------------------------------------------------------------------
-                    # 3. ANÁLISE DE IMPACTO E PENALIDADES
-                    # -------------------------------------------------------------------------
+                   
                     elements.append(Paragraph("<b>3. ANÁLISE DE IMPACTO E PENALIDADES (EFICIÊNCIA PREVENTIVA)</b>", styles["h2"]))
                     elements.append(Spacer(1, 6))
 
@@ -2341,9 +2187,7 @@ def container_formulario_icidade(ano=None):
                         elements.append(tabela_pen)
                         elements.append(Spacer(1, 15))
 
-                    # -------------------------------------------------------------------------
-                    # 4. DIAGNÓSTICO DE REINCIDÊNCIAS
-                    # -------------------------------------------------------------------------
+                   
                     elements.append(Paragraph("<b>4. DIAGNÓSTICO DE REINCIDÊNCIAS</b>", styles["h2"]))
                     elements.append(Spacer(1, 6))
                     if reincidencias_detectadas:
@@ -2364,9 +2208,7 @@ def container_formulario_icidade(ano=None):
                     
                     elements.append(Spacer(1, 15))
 
-                    # -------------------------------------------------------------------------
-                    # 5. ALINHAMENTO COM A AGENDA 2030 (METAS ODS / ONU)
-                    # -------------------------------------------------------------------------
+                    
                     elements.append(Paragraph("<b>5. ALINHAMENTO COM A AGENDA 2030 (METAS ODS / ONU)</b>", styles["h2"]))
                     elements.append(Spacer(1, 6))
                     
@@ -2439,9 +2281,7 @@ def container_formulario_icidade(ano=None):
                         elements.append(tabela_ods)
                         elements.append(Spacer(1, 15))
 
-                    # -------------------------------------------------------------------------
-                    # 6. SÉRIE HISTÓRICA DO I-CIDADE
-                    # -------------------------------------------------------------------------
+                    
                     elements.append(Paragraph("<b>6. SÉRIE HISTÓRICA DO I-CIDADE</b>", styles["h2"]))
                     elements.append(Spacer(1, 10))
 
@@ -2455,7 +2295,7 @@ def container_formulario_icidade(ano=None):
                         else: 
                             valores_serie.append(0.0)
 
-                    # Configuração do Gráfico de Barras
+                   
                     desenho_grafico = Drawing(480, 165)
                     bc = VerticalBarChart()
                     bc.x = 45; bc.y = 25; bc.height = 110; bc.width = 410
@@ -2473,9 +2313,7 @@ def container_formulario_icidade(ano=None):
                     desenho_grafico.add(bc)
                     elements.append(desenho_grafico)
 
-                    # -------------------------------------------------------------------------
-                    # 7. QUESITOS SEM PONTUAÇÃO DIRETA (ICIDADE)
-                    # -------------------------------------------------------------------------
+                   
                     elements.append(Paragraph("<b>7. QUESITOS SEM PONTUAÇÃO DIRETA (ICIDADE)</b>", styles["h2"]))
                     elements.append(Spacer(1, 6))
 
@@ -2612,9 +2450,6 @@ def container_formulario_icidade(ano=None):
                         elements.append(Paragraph(texto_sp, style_analise))
                         elements.append(Spacer(1, 15))
 
-                    # -------------------------------------------------------------------------
-                    # 8. ANEXO - QUESTIONÁRIO COMPLETO
-                    # -------------------------------------------------------------------------
                     elements.append(PageBreak())
                     elements.append(Paragraph("<b>8. ANEXO - QUESTIONÁRIO COMPLETO</b>", styles["h2"]))
                     elements.append(Spacer(1, 8))
@@ -2713,14 +2548,12 @@ def container_formulario_icidade(ano=None):
                     elements.append(tabela_anexo)
                     elements.append(Spacer(1, 10))
 
-                    # Compila o PDF no buffer de memória
+                    
                     doc.build(elements)
                     buffer.seek(0)
                     return buffer.getvalue()
 
-                # =============================================================================
-                # CARD DE EMISSÃO DO RELATÓRIO PDF (INTERFACE NICEGUI)
-                # =============================================================================
+                
                 with ui.card().classes('w-full p-6 my-6 border border-blue-200 rounded-lg shadow-sm bg-blue-50'):
                     ui.label("📄 Emissão de Relatório Analítico - iCidade").classes("text-xl font-bold text-blue-900 mb-1")
                     ui.label("Gere o relatório completo em formato PDF contendo análises de tendência, diagnóstico de reincidências e metas ODS da Agenda 2030.").classes("text-sm text-gray-700 mb-4")
@@ -2788,7 +2621,7 @@ def container_formulario_icidade(ano=None):
                                 except Exception:
                                     pass
 
-                    # Modal de proteção do relatório: a geração só é iniciada após a senha correta.
+                   
                     with ui.dialog() as dialog_senha_relatorio, ui.card().classes("w-96 p-5"):
                         ui.label("🔒 Acesso ao relatório").classes("text-lg font-bold text-blue-900")
                         ui.label("Digite a senha para gerar e abrir o relatório PDF.").classes("text-sm text-gray-600 mb-3")
@@ -2815,7 +2648,7 @@ def container_formulario_icidade(ano=None):
                             ui.button("Confirmar", on_click=confirmar_senha_relatorio).classes("bg-blue-700 text-white")
 
                     def abrir_dialogo_senha_relatorio():
-                        # Garante que o campo nunca seja reaberto com a senha anterior.
+                      
                         input_senha_relatorio.value = ""
                         dialog_senha_relatorio.open()
 
