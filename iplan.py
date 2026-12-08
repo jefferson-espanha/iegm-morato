@@ -3730,9 +3730,7 @@ def gerar_relatorio_pdf(dados, ano, total, faixa, todos_dados=None):
     elements.append(t_sp)
 
     
-    # -------------------------------------------------------------------------
-    # 8. ANEXO - QUESTIONÁRIO COMPLETO
-    # -------------------------------------------------------------------------
+    
     elements.append(PageBreak())
     elements.append(Paragraph("<b>8. ANEXO - QUESTIONÁRIO COMPLETO</b>", styles["Heading2"]))
     elements.append(Spacer(1, 8))
@@ -3945,7 +3943,7 @@ def renderizar_card_relatorio_iplan(res_data=None, ano_sel=2026):
                     except Exception:
                         pass
 
-        # Modal de proteção do relatório: a geração só é iniciada após a senha correta.
+        
         with ui.dialog() as dialog_senha_relatorio, ui.card().classes("w-96 p-5"):
             ui.label("🔒 Acesso ao relatório").classes("text-lg font-bold text-blue-900")
             ui.label("Digite a senha para gerar e abrir o relatório PDF.").classes("text-sm text-gray-600 mb-3")
