@@ -12,7 +12,7 @@ from nicegui import app, ui
 import psycopg2
 from psycopg2.extras import Json, RealDictCursor
 
-# Importações do ReportLab
+
 from reportlab.graphics.charts.barcharts import VerticalBarChart
 from reportlab.graphics.shapes import Drawing, String
 from reportlab.lib import colors
@@ -21,9 +21,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-# =============================================================================
-# EXPRESSÕES REGULARES E CONFIGURAÇÃO DO BANCO DE DADOS (NEON)
-# =============================================================================
+
 REGEX_PURE_URL = r"https?://[^\s]+"
 
 DATABASE_URL = os.getenv(
@@ -36,7 +34,7 @@ def get_db_connection():
     return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
 
 def get_all_years_data():
-    """Busca todas as respostas do iGov-TI agrupadas por ano para o relatório PDF."""
+    
     all_data = {}
     query = """
         SELECT qid, ano, valor, pontos, link, comentarios
@@ -210,9 +208,7 @@ def gerar_relatorio_pdf_bytes(res_data, ano, total_pts, faixa):
     return conteudo.encode("utf-8")
 
 
-# =============================================================================
-# 1. PAINEL LATERAL / CONTROLE
-# =============================================================================
+
 def render_painel_controle(on_refresh_callback=None):
     anos = [2024, 2025, 2026, 2027, 2028, 2029, 2030]
     ano_atual = app.storage.user.get("ano_referencia_global", 2026)
@@ -319,9 +315,7 @@ def render_painel_controle(on_refresh_callback=None):
             </div>
         """).classes("w-full")
 
-# =============================================================================
-# 2. BLOCO DE COMENTÁRIOS INTERNOS
-# =============================================================================
+
 FUSO_BRASILIA = ZoneInfo("America/Sao_Paulo")
 
 
@@ -455,9 +449,7 @@ def bloco_comentarios(qid, res_data, on_save_callback=None):
         )
 
 
-# =============================================================================
-# 3. RENDERIZADOR DE QUESITO
-# =============================================================================
+
 def render_quesito(
     ano,
     res_data,
@@ -639,9 +631,7 @@ def render_quesito(
             bloco_comentarios(qid, res_data, on_save_callback=on_save_callback)
 
 
-# =============================================================================
-# 4. CONTAINER PRINCIPAL REFRESHABLE
-# =============================================================================
+
 @ui.refreshable
 def container_formulario_igov_ti():
     ano_sel = app.storage.user.get("ano_referencia_global", 2026)
@@ -699,9 +689,7 @@ def container_formulario_igov_ti():
                     on_save_callback=container_formulario_igov_ti.refresh,
                 )
 
-                # =============================================================================
-                # QUESITO 1.1 • COMPOSIÇÃO DA EQUIPE DE TIC
-                # =============================================================================
+                
                 with ui.card().classes("w-full p-6 mb-6 border border-gray-200 rounded-lg shadow-sm bg-white"):
                     # Cabeçalho do Quesito
                     ui.label("📌 Quesito 1.1 - Recursos Humanos em TIC").classes("text-lg font-bold text-blue-900 mb-1")
@@ -716,7 +704,7 @@ def container_formulario_igov_ti():
                             "Funcionários concursados + Funcionários comissionados + Estagiários no suporte e atendimento de primeiro nível > 0 — 30 pontos"
                         ).classes("text-sm text-blue-800 font-medium")
 
-                    # Função local de persistência para evitar 'save_resp is not defined'
+                    
                     def salvar_no_banco_11(qid_val, valor_val, pontos_val, link_val):
                         try:
                             with get_db_connection() as conn:
@@ -736,7 +724,7 @@ def container_formulario_igov_ti():
                             print(f"❌ Erro ao salvar no banco (Quesito {qid_val}): {err_db}")
                             raise err_db
 
-                    # Conversor seguro para prevenir crash com strings vazias
+                    
                     def parse_int_seguro(val):
                         if val is None:
                             return 0
@@ -747,7 +735,7 @@ def container_formulario_igov_ti():
                             return 0
                         return int(val_str)
 
-                    # Recuperação do banco
+                    
                     d11 = res_data.get("1.1") or {}
                     if not isinstance(d11, dict):
                         d11 = {"valor": "0", "pontos": 0.0, "link": ""}
@@ -756,7 +744,7 @@ def container_formulario_igov_ti():
                     evidencia_11_salva = ""
                     raw_link = str(d11.get("link") or "")
 
-                    # Extração dos contadores armazenados
+                   
                     if raw_link:
                         if "|LINK:" in raw_link:
                             contadores_part, evidencia_11_salva = raw_link.split("|LINK:", 1)
@@ -774,7 +762,7 @@ def container_formulario_igov_ti():
                         v_esta_i = int(match_e.group(1)) if match_e else 0
                         v_outr_i = int(match_o.group(1)) if match_o else 0
 
-                    # Estado reativo do formulário
+                    
                     state_11 = {
                         "conc": v_conc_i,
                         "comi": v_comi_i,
@@ -783,7 +771,7 @@ def container_formulario_igov_ti():
                         "link": evidencia_11_salva
                     }
 
-                    # Callback do Botão de Salvar
+                   
                     def cb_processa_e_salva_11():
                         try:
                             c_val = parse_int_seguro(state_11["conc"])
@@ -811,7 +799,7 @@ def container_formulario_igov_ti():
                         except Exception as err:
                             ui.notify(f"Erro ao salvar Quesito 1.1: {err}", type="negative")
 
-                    # Grid com os Inputs Numéricos
+                    
                     with ui.grid(columns=2).classes("w-full gap-4 mb-4 md:grid-cols-4"):
                         ui.number(
                             "Funcionários concursados:", 
@@ -841,14 +829,14 @@ def container_formulario_igov_ti():
                             step=1
                         ).classes("w-full").bind_value(state_11, "outr")
 
-                    # Área do Link / Evidência
+                    
                     ui.textarea(
                         "Página Eletrônica (Link / Evidência da Composição):",
                         value=evidencia_11_salva,
                         placeholder="Insira o link do decreto de lotação de pessoal, relatório do setor de RH ou folha simplificada da TI..."
                     ).classes("w-full mb-4").bind_value(state_11, "link")
 
-                    # Rodapé do Quesito
+                   
                     total_pessoal = parse_int_seguro(d11.get("valor"))
                     pts_atuais_11 = float(d11.get("pontos") or 0.0)
                     cor_txt_11 = "text-green-600" if pts_atuais_11 == 30.0 else "text-gray-500"
@@ -899,17 +887,15 @@ def container_formulario_igov_ti():
                     on_save_callback=container_formulario_igov_ti.refresh,
                 )
 
-    # =============================================================================
-                # QUESITO 1.3.1 • ÁREAS DE CAPACITAÇÃO EM TIC
-                # =============================================================================
+   
                 with ui.card().classes("w-full p-6 mb-6 border border-gray-200 rounded-lg shadow-sm bg-white"):
-                    # Cabeçalho do Quesito
+                   
                     ui.label("📌 Quesito 1.3.1 - Áreas de Capacitação em TIC").classes("text-lg font-bold text-blue-900 mb-1")
                     
-                    # Enunciado
+                   
                     ui.label("Informe em quais áreas houve capacitação:").classes("text-base font-semibold text-gray-800 mt-2 mb-1")
                     
-                    # Bloco Informativo da Fórmula de Cálculo
+                   
                     with ui.card().classes("w-full p-3 mb-4 bg-blue-50 border-l-4 border-blue-600 rounded-r-md shadow-none"):
                         ui.label("Fórmula de cálculo:").classes("text-xs font-bold text-blue-900 uppercase tracking-wide")
                         ui.label(
@@ -922,7 +908,7 @@ def container_formulario_igov_ti():
                             "• Somente a opção 'Outros' = 0 pontos"
                         ).classes("text-xs text-blue-900 whitespace-pre-line font-mono")
 
-                    # Função local de persistência
+                  
                     def salvar_no_banco_131(qid_val, valor_val, pontos_val, link_val):
                         try:
                             with get_db_connection() as conn:
