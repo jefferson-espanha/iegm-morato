@@ -14,11 +14,10 @@ TABELA_ATIVIDADE = "atividade_dados"
 
 
 def _database_url() -> str:
-    """Obtém a URL das variáveis de ambiente ou da configuração do app principal."""
+    
     url = os.getenv("DATABASE_URL") or os.getenv("NEON_DATABASE_URL")
     if not url:
-        # O aplicativo principal pode manter a URL em uma constante Python
-        # (padrão usado por versões anteriores do projeto).
+        
         modulo_main = sys.modules.get("main") or sys.modules.get("__main__")
         if modulo_main is None:
             try:
@@ -43,7 +42,7 @@ def get_db_connection():
 
 
 def inicializar_tabela_atividade() -> None:
-    """Cria a tabela do módulo se ainda não existir; não altera tabelas existentes."""
+    
     sql = f"""
         CREATE TABLE IF NOT EXISTS {TABELA_ATIVIDADE} (
             id BIGSERIAL PRIMARY KEY,
@@ -151,7 +150,7 @@ def _numero(valor: Any) -> float:
 
 
 def _parse_valor_brasileiro(valor: Any) -> float:
-    """Converte entrada como 10.000,50 ou 10000.50 para número."""
+   
     if isinstance(valor, (int, float)):
         return float(valor)
     texto = str(valor or "").strip().replace("R$", "").replace(" ", "")
@@ -171,7 +170,7 @@ def _formatar_moeda_br(valor: Any) -> str:
 
 
 def mostrar_formulario_atividade(ano: int | None = None) -> None:
-    """Renderiza o módulo P1/P2 no NiceGUI, para uso integrado ou standalone."""
+    
     try:
         ano_atual = int(
             ano
@@ -459,6 +458,6 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
     renderizar_p2()
 
 
-# Aliases para compatibilidade com o roteamento do app principal.
+
 container_formulario_atividade = mostrar_formulario_atividade
 main = mostrar_formulario_atividade
