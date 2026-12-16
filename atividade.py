@@ -169,6 +169,14 @@ def _formatar_moeda_br(valor: Any) -> str:
     return f"R$ {numero:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def _chave_programa(nome: Any) -> tuple[int, int, str]:
+    """Ordena programas numéricos (001, 002, 003) antes dos demais nomes."""
+    texto = str(nome or "").strip()
+    if texto.isdigit():
+        return (0, int(texto), texto)
+    return (1, 0, texto.casefold())
+
+
 def mostrar_formulario_atividade(ano: int | None = None) -> None:
     
     try:
@@ -330,7 +338,8 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
             if not programas_p1:
                 ui.label("Cadastre um programa para começar.").classes("text-gray-600")
                 return
-            seletor = ui.select(list(programas_p1), value=next(iter(programas_p1)), label="Programa em execução").classes("w-full")
+            programas_ordenados = sorted(programas_p1, key=_chave_programa)
+            seletor = ui.select(programas_ordenados, value=programas_ordenados[0], label="Programa em execução").classes("w-full")
             conteudo = ui.column().classes("w-full")
 
             def desenhar_programa(nome_programa: str) -> None:
@@ -366,7 +375,8 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                     linhas = []
                     total_a = 0.0
                     total_c = 0.0
-                    for prog, valores in programas_p1.items():
+                    for prog in sorted(programas_p1, key=_chave_programa):
+                        valores = programas_p1[prog]
                         inds = valores.get("indicadores", [])
                         acts = valores.get("acoes", [])
                         soma_a = sum(_numero(item.get("A")) for item in inds)
