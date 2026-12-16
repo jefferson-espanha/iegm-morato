@@ -328,6 +328,39 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
         renderizar_p1()
         renderizar_p2()
 
+    def editar_programa_p1(nome_atual: str) -> None:
+        if not nome_atual or nome_atual not in programas_p1:
+            return
+        with ui.dialog() as dialog, ui.card().classes("w-[650px] max-w-full"):
+            ui.label("Editar programa P1").classes("text-lg font-bold")
+            nome = ui.input("Nome do programa", value=nome_atual).classes("w-full")
+
+            def salvar_programa() -> None:
+                novo_nome = (nome.value or "").strip()
+                if not novo_nome:
+                    ui.notify("Informe o nome do programa.", type="warning")
+                    return
+                if novo_nome != nome_atual and novo_nome in programas_p1:
+                    ui.notify("Esse programa já existe.", type="warning")
+                    return
+                if novo_nome == nome_atual:
+                    dialog.close()
+                    return
+
+                dados_programa = programas_p1.pop(nome_atual)
+                programas_p1[novo_nome] = dados_programa
+                if not persistir("Programa atualizado e alterações salvas"):
+                    programas_p1.pop(novo_nome, None)
+                    programas_p1[nome_atual] = dados_programa
+                    return
+                dialog.close()
+                renderizar_p1()
+
+            with ui.row().classes("w-full justify-end"):
+                ui.button("Cancelar", on_click=dialog.close).props("flat")
+                ui.button("Salvar", icon="save", on_click=salvar_programa).props("color=primary")
+        dialog.open()
+
     def renderizar_p1() -> None:
         painel_p1.clear()
         with painel_p1:
@@ -398,7 +431,18 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                             m2_exibido = m2
                         linhas.append({"Programa": prog, "μE1 (média indicadores)": round(m1_exibido, 4), "μE2 (média ações)": round(m2_exibido, 4), "Desvio E": round(desvio, 4)})
                     ui.label("Tabela consolidada P1").classes("text-lg font-bold")
-                    ui.table(columns=[{"name": k, "label": k, "field": k, "align": "left"} for k in linhas[0]], rows=linhas).classes("w-full")
+                    tabela_p1 = ui.table(
+                        columns=[{"name": k, "label": k, "field": k, "align": "left"} for k in linhas[0]],
+                        rows=linhas,
+                    ).classes("w-full")
+
+                    def ao_dar_duplo_clique(evento) -> None:
+                        argumentos = evento.args if isinstance(evento.args, (list, tuple)) else []
+                        linha = argumentos[1] if len(argumentos) > 1 else {}
+                        if isinstance(linha, dict):
+                            editar_programa_p1(str(linha.get("Programa", "")))
+
+                    tabela_p1.on("rowDblclick", ao_dar_duplo_clique)
                     media_desvio = 1.0 if total_a == 0 or total_c == 0 or not linhas else sum(r["Desvio E"] for r in linhas) / len(linhas)
                     ui.label(f"Ef final do município: {media_desvio:.4f} | Pontuação P1 (máx. 250): {pontuacao(media_desvio):.2f}").classes("text-lg font-bold text-blue-800")
 
