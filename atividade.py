@@ -11,6 +11,7 @@ from nicegui import app, ui
 
 LOGGER = logging.getLogger(__name__)
 UNIDADES_MEDIDA = ["Unidade / Mensurável", "Não Mensurável"]
+OPCOES_UNIDADE_MEDIDA = ["", *UNIDADES_MEDIDA]
 TABELA_ATIVIDADE = "atividade_dados"
 
 
@@ -248,8 +249,8 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                 b = ui.number("Realizado eficiente (B)", value=_numero(registro.get("B")), min=0).classes("w-full")
             else:
                 unidade = ui.select(
-                    UNIDADES_MEDIDA,
-                    value=registro.get("unidade", UNIDADES_MEDIDA[0]),
+                    OPCOES_UNIDADE_MEDIDA,
+                    value=registro.get("unidade", ""),
                     label="Unidade de Medida",
                 ).classes("w-full")
                 c = ui.number("Meta projetada (C)", value=_numero(registro.get("C")), min=0).classes("w-full")
@@ -321,9 +322,9 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
             ui.notify("Esse programa já existe.", type="warning")
             return
         programas[nome] = (
-            {"unidade": UNIDADES_MEDIDA[0], "indicadores": [], "acoes": []}
+            {"unidade": "", "indicadores": [], "acoes": []}
             if p1
-            else {"unidade": UNIDADES_MEDIDA[0], "acoes": []}
+            else {"unidade": "", "acoes": []}
         )
         if not persistir("Programa cadastrado"):
             programas.pop(nome, None)
@@ -336,19 +337,19 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
         if not nome_atual or nome_atual not in programas_p1:
             return
         dados_programa = programas_p1[nome_atual]
-        unidade_atual = dados_programa.get("unidade", UNIDADES_MEDIDA[0])
+        unidade_atual = dados_programa.get("unidade", "")
         with ui.dialog() as dialog, ui.card().classes("w-[650px] max-w-full"):
             ui.label("Editar programa P1").classes("text-lg font-bold")
             nome = ui.input("Nome do programa", value=nome_atual).classes("w-full")
             unidade = ui.select(
-                UNIDADES_MEDIDA,
-                value=unidade_atual,
+                OPCOES_UNIDADE_MEDIDA,
+                value="",
                 label="Unidade de Medida",
             ).classes("w-full")
 
             def salvar_programa() -> None:
                 novo_nome = (nome.value or "").strip()
-                nova_unidade = unidade.value or UNIDADES_MEDIDA[0]
+                nova_unidade = unidade.value or ""
                 if not novo_nome:
                     ui.notify("Informe o nome do programa.", type="warning")
                     return
@@ -447,7 +448,7 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                             desvio = abs(m1 - m2)
                             m1_exibido = m1
                             m2_exibido = m2
-                        linhas.append({"Programa": prog, "Unidade de Medida": valores.get("unidade", UNIDADES_MEDIDA[0]), "μE1 (média indicadores)": round(m1_exibido, 4), "μE2 (média ações)": round(m2_exibido, 4), "Desvio E": round(desvio, 4)})
+                        linhas.append({"Programa": prog, "Unidade de Medida": valores.get("unidade", ""), "μE1 (média indicadores)": round(m1_exibido, 4), "μE2 (média ações)": round(m2_exibido, 4), "Desvio E": round(desvio, 4)})
                     ui.label("Tabela consolidada P1").classes("text-lg font-bold")
                     tabela_p1 = ui.table(
                         columns=[{"name": k, "label": k, "field": k, "align": "left"} for k in linhas[0]],
@@ -521,7 +522,7 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                             desvio = abs(h1 - h2)
                             h1_exibido = h1
                             h2_exibido = h2
-                        linhas.append({"Programa": prog, "Unidade de Medida": valores.get("unidade", UNIDADES_MEDIDA[0]), "μH1 (média física)": round(h1_exibido, 4), "μH2 (média gasto)": round(h2_exibido, 4), "Desvio H": round(desvio, 4)})
+                        linhas.append({"Programa": prog, "Unidade de Medida": valores.get("unidade", ""), "μH1 (média física)": round(h1_exibido, 4), "μH2 (média gasto)": round(h2_exibido, 4), "Desvio H": round(desvio, 4)})
                     ui.label("Tabela consolidada P2").classes("text-lg font-bold")
                     ui.table(columns=[{"name": k, "label": k, "field": k, "align": "left"} for k in linhas[0]], rows=linhas).classes("w-full")
                     media_desvio = 1.0 if total_c == 0 or total_f == 0 or not linhas else sum(r["Desvio H"] for r in linhas) / len(linhas)
