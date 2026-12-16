@@ -10,9 +10,37 @@ from nicegui import app, ui
 
 
 LOGGER = logging.getLogger(__name__)
-UNIDADES_MEDIDA = ["Unidade / Mensurável", "Não Mensurável"]
+UNIDADES_MEDIDA = [
+    "Unidade",
+    "Percentual",
+    "Pessoas",
+    "Número de servidores",
+    "Acessos",
+    "Número de estagiários",
+    "Número de famílias beneficiadas",
+    "Processos",
+    "Ações",
+    "Quantidade de animais castrados",
+    "Número de benefícios concedidos",
+    "Cirurgias realizadas",
+    "Alunos atendidos",
+    "Modalidades ofertadas",
+    "Atletas beneficiados",
+    "Km",
+    "Número de eventos",
+    "Outros",
+    "Não Mensurável",
+]
 OPCOES_UNIDADE_MEDIDA = ["", *UNIDADES_MEDIDA]
 TABELA_ATIVIDADE = "atividade_dados"
+
+
+def _unidade_salva(valor: Any) -> str:
+    """Converte o rótulo antigo e evita valores inválidos no seletor."""
+    texto = str(valor or "").strip()
+    if texto == "Unidade / Mensurável":
+        return "Unidade"
+    return texto if texto in OPCOES_UNIDADE_MEDIDA else ""
 
 
 def _database_url() -> str:
@@ -243,16 +271,15 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                 "text-lg font-bold"
             )
             nome = ui.input("Nome", value=registro.get("nome", "")).classes("w-full")
-            unidade = None
+            unidade = ui.select(
+                OPCOES_UNIDADE_MEDIDA,
+                value=_unidade_salva(registro.get("unidade")),
+                label="Unidade de Medida",
+            ).classes("w-full")
             if eh_p1_ind:
                 a = ui.number("Previsto inicial (A)", value=_numero(registro.get("A")), min=0).classes("w-full")
                 b = ui.number("Realizado eficiente (B)", value=_numero(registro.get("B")), min=0).classes("w-full")
             else:
-                unidade = ui.select(
-                    OPCOES_UNIDADE_MEDIDA,
-                    value=registro.get("unidade", ""),
-                    label="Unidade de Medida",
-                ).classes("w-full")
                 c = ui.number("Meta projetada (C)", value=_numero(registro.get("C")), min=0).classes("w-full")
                 d = ui.number("Realizado físico (D)", value=_numero(registro.get("D")), min=0).classes("w-full")
                 if tipo == "p2_acao":
@@ -269,7 +296,12 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                     ui.notify("Informe o nome do indicador ou da ação.", type="warning")
                     return
                 if eh_p1_ind:
-                    novo = {"nome": nome_txt, "A": _numero(a.value), "B": _numero(b.value)}
+                    novo = {
+                        "nome": nome_txt,
+                        "unidade": unidade.value or "",
+                        "A": _numero(a.value),
+                        "B": _numero(b.value),
+                    }
                     lista = programas_p1[programa]["indicadores"]
                 else:
                     nao_mensuravel = unidade.value == "Não Mensurável"
@@ -414,7 +446,7 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                                 ui.label("Nenhum indicador cadastrado.")
                             for i, item in enumerate(indicadores):
                                 with ui.row().classes("w-full items-center"):
-                                    ui.label(f"{item.get('nome','')} — A: {_numero(item.get('A')):g} | B: {_numero(item.get('B')):g}").classes("grow")
+                                    ui.label(f"{item.get('nome','')} — Unidade: {_unidade_salva(item.get('unidade')) or 'não informada'} | A: {_numero(item.get('A')):g} | B: {_numero(item.get('B')):g}").classes("grow")
                                     ui.button(icon="edit", on_click=lambda i=i: editar_item("p1_ind", nome_programa, i)).props("flat dense")
                                     ui.button(icon="delete", on_click=lambda i=i: excluir_item(indicadores, i, renderizar_p1)).props("flat dense color=negative")
                         with ui.card().classes("grow"):
@@ -423,7 +455,7 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                                 ui.label("Nenhuma ação cadastrada.")
                             for i, item in enumerate(acoes):
                                 with ui.row().classes("w-full items-center"):
-                                    ui.label(f"{item.get('nome','')} — {item.get('unidade','')} | C: {_numero(item.get('C')):g} | D: {_numero(item.get('D')):g}").classes("grow")
+                                    ui.label(f"{item.get('nome','')} — {_unidade_salva(item.get('unidade')) or 'não informada'} | C: {_numero(item.get('C')):g} | D: {_numero(item.get('D')):g}").classes("grow")
                                     ui.button(icon="edit", on_click=lambda i=i: editar_item("p1_acao", nome_programa, i)).props("flat dense")
                                     ui.button(icon="delete", on_click=lambda i=i: excluir_item(acoes, i, renderizar_p1)).props("flat dense color=negative")
                     linhas = []
@@ -448,12 +480,13 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                             desvio = abs(m1 - m2)
                             m1_exibido = m1
                             m2_exibido = m2
-                        linhas.append({"Programa": prog, "Unidade de Medida": valores.get("unidade", ""), "μE1 (média indicadores)": round(m1_exibido, 4), "μE2 (média ações)": round(m2_exibido, 4), "Desvio E": round(desvio, 4)})
+                        linhas.append({"Programa": prog, "Unidade de Medida": _unidade_salva(valores.get("unidade")), "μE1 (média indicadores)": round(m1_exibido, 4), "μE2 (média ações)": round(m2_exibido, 4), "Desvio E": round(desvio, 4)})
                     ui.label("Tabela consolidada P1").classes("text-lg font-bold")
                     tabela_p1 = ui.table(
                         columns=[{"name": k, "label": k, "field": k, "align": "left"} for k in linhas[0]],
                         rows=linhas,
-                    ).classes("w-full")
+                    ).classes("w-full min-w-0")
+                    tabela_p1.props("wrap-cells")
 
                     def ao_dar_duplo_clique(evento) -> None:
                         argumentos = evento.args if isinstance(evento.args, (list, tuple)) else []
@@ -498,7 +531,7 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                             ui.label("Nenhuma ação cadastrada.")
                         for i, item in enumerate(acoes):
                             with ui.row().classes("w-full items-center"):
-                                ui.label(f"{item.get('nome','')} — {item.get('unidade','')} | C: {_numero(item.get('C')):g} | D: {_numero(item.get('D')):g} | Orçamento: {_formatar_moeda_br(item.get('F'))} | Gasto: {_formatar_moeda_br(item.get('G'))}").classes("grow")
+                                ui.label(f"{item.get('nome','')} — {_unidade_salva(item.get('unidade')) or 'não informada'} | C: {_numero(item.get('C')):g} | D: {_numero(item.get('D')):g} | Orçamento: {_formatar_moeda_br(item.get('F'))} | Gasto: {_formatar_moeda_br(item.get('G'))}").classes("grow")
                                 ui.button(icon="edit", on_click=lambda i=i: editar_item("p2_acao", nome_programa, i)).props("flat dense")
                                 ui.button(icon="delete", on_click=lambda i=i: excluir_item(acoes, i, renderizar_p2)).props("flat dense color=negative")
                     linhas = []
@@ -522,7 +555,7 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                             desvio = abs(h1 - h2)
                             h1_exibido = h1
                             h2_exibido = h2
-                        linhas.append({"Programa": prog, "Unidade de Medida": valores.get("unidade", ""), "μH1 (média física)": round(h1_exibido, 4), "μH2 (média gasto)": round(h2_exibido, 4), "Desvio H": round(desvio, 4)})
+                        linhas.append({"Programa": prog, "Unidade de Medida": _unidade_salva(valores.get("unidade")), "μH1 (média física)": round(h1_exibido, 4), "μH2 (média gasto)": round(h2_exibido, 4), "Desvio H": round(desvio, 4)})
                     ui.label("Tabela consolidada P2").classes("text-lg font-bold")
                     ui.table(columns=[{"name": k, "label": k, "field": k, "align": "left"} for k in linhas[0]], rows=linhas).classes("w-full")
                     media_desvio = 1.0 if total_c == 0 or total_f == 0 or not linhas else sum(r["Desvio H"] for r in linhas) / len(linhas)
