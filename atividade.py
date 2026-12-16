@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import sys
 from typing import Any
 
@@ -170,10 +171,11 @@ def _formatar_moeda_br(valor: Any) -> str:
 
 
 def _chave_programa(nome: Any) -> tuple[int, int, str]:
-    """Ordena programas numéricos (001, 002, 003) antes dos demais nomes."""
+    """Ordena numericamente pelo código no início do nome (003, 004, 0010...)."""
     texto = str(nome or "").strip()
-    if texto.isdigit():
-        return (0, int(texto), texto)
+    correspondencia = re.match(r"^(\d+)", texto)
+    if correspondencia:
+        return (0, int(correspondencia.group(1)), texto.casefold())
     return (1, 0, texto.casefold())
 
 
@@ -415,7 +417,8 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
             if not programas_p2:
                 ui.label("Cadastre os programas para começar.").classes("text-gray-600")
                 return
-            seletor = ui.select(list(programas_p2), value=next(iter(programas_p2)), label="Programa em execução").classes("w-full")
+            programas_ordenados = sorted(programas_p2, key=_chave_programa)
+            seletor = ui.select(programas_ordenados, value=programas_ordenados[0], label="Programa em execução").classes("w-full")
             conteudo = ui.column().classes("w-full")
 
             def desenhar_programa(nome_programa: str) -> None:
@@ -438,7 +441,8 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                     linhas = []
                     total_c = 0.0
                     total_f = 0.0
-                    for prog, valores in programas_p2.items():
+                    for prog in sorted(programas_p2, key=_chave_programa):
+                        valores = programas_p2[prog]
                         lista = valores.get("acoes", [])
                         soma_c = sum(_numero(item.get("C")) for item in lista)
                         soma_f = sum(_numero(item.get("F")) for item in lista)
