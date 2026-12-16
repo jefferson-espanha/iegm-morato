@@ -30,6 +30,23 @@ UNIDADES_MEDIDA = [
     "Número de eventos",
     "Outros",
     "Não Mensurável",
+    "Quantidade",
+    "Dias Corridos",
+    "Horas",
+    "Metros Quadrados",
+    "Tonelada",
+    "Número de Crianças atendidas",
+    "Profissionais",
+    "Pontuação",
+    "Famílias atendidas",
+    "Quantidade de projetos",
+    "Litros",
+    "Relatórios",
+    "Projetos Executados",
+    "Número atendido",
+    "Número de Campanhas",
+    "Quantidade de animais vacinados",
+    "Número de Operações realizadas",
 ]
 OPCOES_UNIDADE_MEDIDA = ["", *UNIDADES_MEDIDA]
 TABELA_ATIVIDADE = "atividade_dados"
@@ -480,7 +497,7 @@ def mostrar_formulario_atividade(ano: int | None = None) -> None:
                             desvio = abs(m1 - m2)
                             m1_exibido = m1
                             m2_exibido = m2
-                        linhas.append({"Programa": prog, "Unidade de Medida": _unidade_salva(valores.get("unidade")), "μE1 (média indicadores)": round(m1_exibido, 4), "μE2 (média ações)": round(m2_exibido, 4), "Desvio E": round(desvio, 4)})
+                        linhas.append({"Programa": prog, "μE1 (média indicadores)": round(m1_exibido, 4), "μE2 (média ações)": round(m2_exibido, 4), "Desvio E": round(desvio, 4)})
                     ui.label("Tabela consolidada P1").classes("text-lg font-bold")
                     tabela_p1 = ui.table(
                         columns=[{"name": k, "label": k, "field": k, "align": "left"} for k in linhas[0]],
